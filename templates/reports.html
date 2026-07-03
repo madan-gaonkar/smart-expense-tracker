@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+
+{% block title %}Financial Reports - Smart Expense Tracker{% endblock %}
+{% block page_title %}Reports & Exports{% endblock %}
+
+{% block content %}
+<!-- Period Selector & Export Actions -->
+<div class="custom-card p-4 mb-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+        <form method="GET" action="{{ url_for('reports') }}" class="d-flex flex-wrap align-items-center gap-2">
+            <div class="d-flex align-items-center gap-2">
+                <label for="month" class="form-label mb-0 text-nowrap fw-semibold">Report Month:</label>
+                <input type="month" class="form-control form-control-sm" id="month" name="month" value="{{ selected_month }}">
+            </div>
+            <button type="submit" class="btn btn-dark btn-sm px-3">Generate Report</button>
+            <a href="{{ url_for('reports') }}" class="btn btn-light btn-sm">Reset</a>
+        </form>
+
+        <div class="d-flex flex-wrap gap-2">
+            <!-- CSV Exports -->
+            <a href="{{ url_for('export_csv', type='expenses') }}" class="btn btn-outline-danger btn-sm d-inline-flex align-items-center gap-1">
+                <i class="bi bi-file-earmark-spreadsheet"></i> Export Expenses (CSV)
+            </a>
+            <a href="{{ url_for('export_csv', type='income') }}" class="btn btn-outline-success btn-sm d-inline-flex align-items-center gap-1">
+                <i class="bi bi-file-earmark-spreadsheet"></i> Export Income (CSV)
+            </a>
+            <!-- PDF Download -->
+            <a href="{{ url_for('export_pdf', month=selected_month) }}" target="_blank" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1">
+                <i class="bi bi-file-pdf"></i> Download PDF Report
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Overview Stats Grid -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="custom-card p-3 border-start border-4 border-success">
+            <span class="text-muted-custom fs-7 fw-medium d-block mb-1">Total Period Income</span>
+            <h3 class="mb-0 fw-bold text-success">${{ "%.2f"|format(period_stats.income) }}</h3>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="custom-card p-3 border-start border-4 border-danger">
+            <span class="text-muted-custom fs-7 fw-medium d-block mb-1">Total Period Expenses</span>
+            <h3 class="mb-0 fw-bold text-danger">${{ "%.2f"|format(period_stats.expenses) }}</h3>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="custom-card p-3 border-start border-4 border-primary">
+            <span class="text-muted-custom fs-7 fw-medium d-block mb-1">Net Savings</span>
+            <h3 class="mb-0 fw-bold text-primary">${{ "%.2f"|format(period_stats.savings) }}</h3>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Category-Wise Expense Report -->
+    <div class="col-lg-6">
+        <div class="custom-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-pie-chart text-danger me-2"></i>Expenses by Category</h5>
+                <span class="badge bg-danger-subtle text-danger border border-danger-subtle">{{ selected_month_name }}</span>
+            </div>
+            <div class="table-responsive">
+                {% if category_report %}
+                    <table class="table custom-table mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                <th>Category</th>
+                                <th>Total Spent</th>
+                                <th class="text-end">% of Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in category_report %}
+                                <tr>
+                                    <td class="fw-semibold text-primary-dark-mode">
+                                        <i class="bi bi-circle-fill me-2 text-danger" style="font-size: 0.6rem;"></i>{{ row.category }}
+                                    </td>
+                                    <td class="fw-bold text-danger">${{ "%.2f"|format(row.total) }}</td>
+                                    <td class="text-end text-secondary">
+                                        <div class="d-flex align-items-center justify-content-end gap-2">
+                                            <span>{{ "%.1f"|format(row.percentage) }}%</span>
+                                            <div class="progress" style="width: 60px; height: 6px;">
+                                                <div class="progress-bar bg-danger" role="progressbar" style="width: {{ row.percentage }}%;" aria-valuenow="{{ row.percentage }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="bi bi-pie-chart text-secondary fs-2 mb-2 d-block"></i>
+                        <p class="text-muted-custom mb-0">No expense records found for this period.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Income Report (Source Summary) -->
+    <div class="col-lg-6">
+        <div class="custom-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-piggy-bank text-success me-2"></i>Income by Source</h5>
+                <span class="badge bg-success-subtle text-success border border-success-subtle">{{ selected_month_name }}</span>
+            </div>
+            <div class="table-responsive">
+                {% if income_report %}
+                    <table class="table custom-table mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                <th>Source/Category</th>
+                                <th>Total Income</th>
+                                <th class="text-end">% of Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in income_report %}
+                                <tr>
+                                    <td class="fw-semibold text-primary-dark-mode">
+                                        <i class="bi bi-circle-fill me-2 text-success" style="font-size: 0.6rem;"></i>{{ row.category }}
+                                    </td>
+                                    <td class="fw-bold text-success">${{ "%.2f"|format(row.total) }}</td>
+                                    <td class="text-end text-secondary">
+                                        <div class="d-flex align-items-center justify-content-end gap-2">
+                                            <span>{{ "%.1f"|format(row.percentage) }}%</span>
+                                            <div class="progress" style="width: 60px; height: 6px;">
+                                                <div class="progress-bar bg-success" role="progressbar" style="width: {{ row.percentage }}%;" aria-valuenow="{{ row.percentage }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="bi bi-piggy-bank text-secondary fs-2 mb-2 d-block"></i>
+                        <p class="text-muted-custom mb-0">No income records found for this period.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Monthly Summary / History Report (Last 6 Months Trend) -->
+    <div class="col-12">
+        <div class="custom-card p-4">
+            <h5 class="mb-3 fw-bold"><i class="bi bi-calendar3 text-primary me-2"></i>6-Month Historical Summary</h5>
+            <div class="table-responsive">
+                {% if monthly_summary_report %}
+                    <table class="table custom-table mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                <th>Month</th>
+                                <th>Total Income</th>
+                                <th>Total Expense</th>
+                                <th>Net Savings</th>
+                                <th>Savings Rate</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in monthly_summary_report %}
+                                <tr>
+                                    <td class="fw-semibold text-primary-dark-mode">{{ row.month_name }}</td>
+                                    <td class="text-success fw-medium">+${{ "%.2f"|format(row.income) }}</td>
+                                    <td class="text-danger fw-medium">-${{ "%.2f"|format(row.expenses) }}</td>
+                                    <td>
+                                        <span class="fw-bold {% if row.savings >= 0 %}text-primary{% else %}text-danger{% endif %}">
+                                            ${{ "%.2f"|format(row.savings) }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if row.income > 0 %}
+                                            {% set rate = (row.savings / row.income) * 100 %}
+                                            <span class="badge {% if rate >= 20 %}bg-success-subtle text-success{% elif rate >= 0 %}bg-warning-subtle text-warning{% else %}bg-danger-subtle text-danger{% endif %} border px-2 py-1">
+                                                {{ "%.1f"|format(rate) }}%
+                                            </span>
+                                        {% else %}
+                                            <span class="text-muted">N/A</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <div class="text-center py-4">
+                        <p class="text-muted-custom mb-0">No historical data available yet.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
