@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block title %}Income - Smart Expense Tracker{% endblock %}
+{% block page_title %}Manage Income{% endblock %}
+
+{% block content %}
+<!-- Search, Filter & Sort Panel -->
+<div class="custom-card p-4 mb-4">
+    <form method="GET" action="{{ url_for('income') }}" class="row g-3">
+        <!-- Search Query -->
+        <div class="col-md-3">
+            <label for="search" class="form-label">Search Title</label>
+            <div class="input-group">
+                <span class="input-group-text bg-light text-secondary border-color"><i class="bi bi-search"></i></span>
+                <input type="text" class="form-control" id="search" name="search" placeholder="Search by title..." value="{{ request.args.get('search', '') }}">
+            </div>
+        </div>
+
+        <!-- Filter Category -->
+        <div class="col-md-3">
+            <label for="category" class="form-label">Category</label>
+            <select class="form-select" id="category" name="category">
+                <option value="">All Categories</option>
+                {% for value, label in income_categories %}
+                    <option value="{{ value }}" {% if request.args.get('category') == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- Date Range Filter -->
+        <div class="col-md-2">
+            <label for="start_date" class="form-label">Start Date</label>
+            <input type="date" class="form-control" id="start_date" name="start_date" value="{{ request.args.get('start_date', '') }}">
+        </div>
+        <div class="col-md-2">
+            <label for="end_date" class="form-label">End Date</label>
+            <input type="date" class="form-control" id="end_date" name="end_date" value="{{ request.args.get('end_date', '') }}">
+        </div>
+
+        <!-- Sort By -->
+        <div class="col-md-2">
+            <label for="sort_by" class="form-label">Sort By</label>
+            <select class="form-select" id="sort_by" name="sort_by">
+                <option value="newest" {% if request.args.get('sort_by') == 'newest' %}selected{% endif %}>Newest first</option>
+                <option value="oldest" {% if request.args.get('sort_by') == 'oldest' %}selected{% endif %}>Oldest first</option>
+                <option value="amount_desc" {% if request.args.get('sort_by') == 'amount_desc' %}selected{% endif %}>Highest Amount</option>
+                <option value="amount_asc" {% if request.args.get('sort_by') == 'amount_asc' %}selected{% endif %}>Lowest Amount</option>
+            </select>
+        </div>
+
+        <!-- Submit & Clear Buttons -->
+        <div class="col-12 d-flex justify-content-between align-items-center mt-4">
+            <a href="{{ url_for('add_income') }}" class="btn btn-success d-inline-flex align-items-center gap-2">
+                <i class="bi bi-plus-lg"></i> Record Income
+            </a>
+            <div class="d-flex gap-2">
+                <a href="{{ url_for('income') }}" class="btn btn-light">Clear Filters</a>
+                <button type="submit" class="btn btn-dark px-4">Apply Filters</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Table / Grid Panel -->
+<div class="custom-card">
+    <div class="table-responsive">
+        {% if income.items %}
+            <table class="table custom-table mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th style="width: 30%;">Title</th>
+                        <th style="width: 20%;">Amount</th>
+                        <th style="width: 20%;">Category</th>
+                        <th style="width: 15%;">Date</th>
+                        <th style="width: 15%;" class="actions-column text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in income.items %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold text-primary-dark-mode">{{ item.title }}</div>
+                                {% if item.notes %}
+                                    <small class="text-muted d-block text-truncate" style="max-width: 300px;" title="{{ item.notes }}">{{ item.notes }}</small>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="fw-bold text-success">+${{ "%.2f"|format(item.amount) }}</span>
+                            </td>
+                            <td>
+                                <span class="badge badge-category badge-income">{{ item.category }}</span>
+                            </td>
+                            <td class="text-secondary">{{ item.date.strftime('%b %d, %Y') }}</td>
+                            <td class="actions-column text-end">
+                                <div class="d-flex justify-content-end gap-2">
+                                    <a href="{{ url_for('edit_income', id=item.id) }}" class="btn btn-sm btn-outline-warning" title="Edit Income">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <button class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ item.id }}" title="Delete Income">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+
+                                <!-- Unique Delete Confirmation Modal for each transaction -->
+                                <div class="modal fade" id="deleteModal{{ item.id }}" tabindex="-1" aria-labelledby="deleteModalLabel{{ item.id }}" aria-hidden="true">
+                                    <div class="modal-dialog modal-dialog-centered">
+                                        <div class="modal-content custom-card border-0">
+                                            <div class="modal-header border-bottom-0 pb-0">
+                                                <h5 class="modal-title" id="deleteModalLabel{{ item.id }}">Confirm Delete</h5>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                            </div>
+                                            <div class="modal-body text-start py-3">
+                                                Are you sure you want to delete the income <strong>"{{ item.title }}"</strong> of <strong>${{ "%.2f"|format(item.amount) }}</strong>? This action cannot be undone.
+                                            </div>
+                                            <div class="modal-footer border-top-0 pt-0">
+                                                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                                                <form action="{{ url_for('delete_income', id=item.id) }}" method="POST" class="d-inline">
+                                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                    <button type="submit" class="btn btn-danger px-3">Delete</button>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-emoji-neutral text-secondary fs-1 d-block mb-3"></i>
+                <h5>No income records found</h5>
+                <p class="text-muted-custom">Try checking your filters or record a new income transaction.</p>
+                <a href="{{ url_for('add_income') }}" class="btn btn-success btn-sm mt-2">Add New Income</a>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Pagination Controls -->
+    {% if income.pages > 1 %}
+        <div class="card-footer bg-transparent border-0 px-4 py-3">
+            <nav aria-label="Income Page Navigation">
+                <ul class="pagination justify-content-end mb-0">
+                    <!-- Previous Button -->
+                    <li class="page-item {% if not income.has_prev %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for('income', page=income.prev_num, search=request.args.get('search',''), category=request.args.get('category',''), start_date=request.args.get('start_date',''), end_date=request.args.get('end_date',''), sort_by=request.args.get('sort_by','newest')) }}" aria-label="Previous">
+                            <span aria-hidden="true">&laquo;</span>
+                        </a>
+                    </li>
+
+                    <!-- Page Numbers -->
+                    {% for page_num in income.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                        {% if page_num %}
+                            <li class="page-item {% if page_num == income.page %}active{% endif %}">
+                                <a class="page-link" href="{{ url_for('income', page=page_num, search=request.args.get('search',''), category=request.args.get('category',''), start_date=request.args.get('start_date',''), end_date=request.args.get('end_date',''), sort_by=request.args.get('sort_by','newest')) }}">{{ page_num }}</a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">...</span></li>
+                        {% endif %}
+                    {% endfor %}
+
+                    <!-- Next Button -->
+                    <li class="page-item {% if not income.has_next %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for('income', page=income.next_num, search=request.args.get('search',''), category=request.args.get('category',''), start_date=request.args.get('start_date',''), end_date=request.args.get('end_date',''), sort_by=request.args.get('sort_by','newest')) }}" aria-label="Next">
+                            <span aria-hidden="true">&raquo;</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

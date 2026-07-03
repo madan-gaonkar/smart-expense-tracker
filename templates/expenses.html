@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+
+{% block title %}Expenses - Smart Expense Tracker{% endblock %}
+{% block page_title %}Manage Expenses{% endblock %}
+
+{% block content %}
+<!-- Search, Filter & Sort Panel -->
+<div class="custom-card p-4 mb-4">
+    <form method="GET" action="{{ url_for('expenses') }}" class="row g-3">
+        <!-- Search Query -->
+        <div class="col-md-3">
+            <label for="search" class="form-label">Search Title</label>
+            <div class="input-group">
+                <span class="input-group-text bg-light text-secondary border-color"><i class="bi bi-search"></i></span>
+                <input type="text" class="form-control" id="search" name="search" placeholder="Search by title..." value="{{ request.args.get('search', '') }}">
+            </div>
+        </div>
+
+        <!-- Filter Category -->
+        <div class="col-md-2">
+            <label for="category" class="form-label">Category</label>
+            <select class="form-select" id="category" name="category">
+                <option value="">All Categories</option>
+                {% for value, label in expense_categories %}
+                    <option value="{{ value }}" {% if request.args.get('category') == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- Filter Payment Method -->
+        <div class="col-md-2">
+            <label for="payment_method" class="form-label">Payment Method</label>
+            <select class="form-select" id="payment_method" name="payment_method">
+                <option value="">All Methods</option>
+                {% for value, label in payment_methods %}
+                    <option value="{{ value }}" {% if request.args.get('payment_method') == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- Date Range Filter -->
+        <div class="col-md-2">
+            <label for="start_date" class="form-label">Start Date</label>
+            <input type="date" class="form-control" id="start_date" name="start_date" value="{{ request.args.get('start_date', '') }}">
+        </div>
+        <div class="col-md-2">
+            <label for="end_date" class="form-label">End Date</label>
+            <input type="date" class="form-control" id="end_date" name="end_date" value="{{ request.args.get('end_date', '') }}">
+        </div>
+
+        <!-- Sort By -->
+        <div class="col-md-2">
+            <label for="sort_by" class="form-label">Sort By</label>
+            <select class="form-select" id="sort_by" name="sort_by">
+                <option value="newest" {% if request.args.get('sort_by') == 'newest' %}selected{% endif %}>Newest first</option>
+                <option value="oldest" {% if request.args.get('sort_by') == 'oldest' %}selected{% endif %}>Oldest first</option>
+                <option value="amount_desc" {% if request.args.get('sort_by') == 'amount_desc' %}selected{% endif %}>Highest Amount</option>
+                <option value="amount_asc" {% if request.args.get('sort_by') == 'amount_asc' %}selected{% endif %}>Lowest Amount</option>
+            </select>
+        </div>
+
+        <!-- Submit & Clear Buttons -->
+        <div class="col-12 d-flex justify-content-between align-items-center mt-4">
+            <a href="{{ url_for('add_expense') }}" class="btn btn-primary d-inline-flex align-items-center gap-2">
+                <i class="bi bi-plus-lg"></i> Record Expense
+            </a>
+            <div class="d-flex gap-2">
+                <a href="{{ url_for('expenses') }}" class="btn btn-light">Clear Filters</a>
+                <button type="submit" class="btn btn-dark px-4">Apply Filters</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Table / Grid Panel -->
+<div class="custom-card">
+    <div class="table-responsive">
+        {% if expenses.items %}
+            <table class="table custom-table mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th style="width: 25%;">Title</th>
+                        <th style="width: 15%;">Amount</th>
+                        <th style="width: 15%;">Category</th>
+                        <th style="width: 15%;">Date</th>
+                        <th style="width: 15%;">Payment Method</th>
+                        <th style="width: 15%;" class="actions-column text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for expense in expenses.items %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold text-primary-dark-mode">{{ expense.title }}</div>
+                                {% if expense.notes %}
+                                    <small class="text-muted d-block text-truncate" style="max-width: 250px;" title="{{ expense.notes }}">{{ expense.notes }}</small>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="fw-bold text-danger">-${{ "%.2f"|format(expense.amount) }}</span>
+                            </td>
+                            <td>
+                                <span class="badge badge-category badge-expense">{{ expense.category }}</span>
+                            </td>
+                            <td class="text-secondary">{{ expense.date.strftime('%b %d, %Y') }}</td>
+                            <td>
+                                <span class="badge bg-light text-secondary border border-color"><i class="bi bi-wallet2 me-1"></i>{{ expense.payment_method }}</span>
+                            </td>
+                            <td class="actions-column text-end">
+                                <div class="d-flex justify-content-end gap-2">
+                                    <a href="{{ url_for('edit_expense', id=expense.id) }}" class="btn btn-sm btn-outline-warning" title="Edit Expense">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <button class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ expense.id }}" title="Delete Expense">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+
+                                <!-- Unique Delete Confirmation Modal for each transaction -->
+                                <div class="modal fade" id="deleteModal{{ expense.id }}" tabindex="-1" aria-labelledby="deleteModalLabel{{ expense.id }}" aria-hidden="true">
+                                    <div class="modal-dialog modal-dialog-centered">
+                                        <div class="modal-content custom-card border-0">
+                                            <div class="modal-header border-bottom-0 pb-0">
+                                                <h5 class="modal-title" id="deleteModalLabel{{ expense.id }}">Confirm Delete</h5>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                            </div>
+                                            <div class="modal-body text-start py-3">
+                                                Are you sure you want to delete the expense <strong>"{{ expense.title }}"</strong> of <strong>${{ "%.2f"|format(expense.amount) }}</strong>? This action cannot be undone.
+                                            </div>
+                                            <div class="modal-footer border-top-0 pt-0">
+                                                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                                                <form action="{{ url_for('delete_expense', id=expense.id) }}" method="POST" class="d-inline">
+                                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                    <button type="submit" class="btn btn-danger px-3">Delete</button>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-emoji-neutral text-secondary fs-1 d-block mb-3"></i>
+                <h5>No expenses found</h5>
+                <p class="text-muted-custom">Try checking your filters or record a new expense.</p>
+                <a href="{{ url_for('add_expense') }}" class="btn btn-primary btn-sm mt-2">Add New Expense</a>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Pagination Controls -->
+    {% if expenses.pages > 1 %}
+        <div class="card-footer bg-transparent border-0 px-4 py-3">
+            <nav aria-label="Expenses Page Navigation">
+                <ul class="pagination justify-content-end mb-0">
+                    <!-- Previous Button -->
+                    <li class="page-item {% if not expenses.has_prev %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for('expenses', page=expenses.prev_num, search=request.args.get('search',''), category=request.args.get('category',''), payment_method=request.args.get('payment_method',''), start_date=request.args.get('start_date',''), end_date=request.args.get('end_date',''), sort_by=request.args.get('sort_by','newest')) }}" aria-label="Previous">
+                            <span aria-hidden="true">&laquo;</span>
+                        </a>
+                    </li>
+
+                    <!-- Page Numbers -->
+                    {% for page_num in expenses.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                        {% if page_num %}
+                            <li class="page-item {% if page_num == expenses.page %}active{% endif %}">
+                                <a class="page-link" href="{{ url_for('expenses', page=page_num, search=request.args.get('search',''), category=request.args.get('category',''), payment_method=request.args.get('payment_method',''), start_date=request.args.get('start_date',''), end_date=request.args.get('end_date',''), sort_by=request.args.get('sort_by','newest')) }}">{{ page_num }}</a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">...</span></li>
+                        {% endif %}
+                    {% endfor %}
+
+                    <!-- Next Button -->
+                    <li class="page-item {% if not expenses.has_next %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for('expenses', page=expenses.next_num, search=request.args.get('search',''), category=request.args.get('category',''), payment_method=request.args.get('payment_method',''), start_date=request.args.get('start_date',''), end_date=request.args.get('end_date',''), sort_by=request.args.get('sort_by','newest')) }}" aria-label="Next">
+                            <span aria-hidden="true">&raquo;</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
