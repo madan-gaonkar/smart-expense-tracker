@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}Add Expense - Smart Expense Tracker{% endblock %}
+{% block page_title %}Add New Expense{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="custom-card p-4 p-md-5">
+            <div class="d-flex align-items-center gap-3 mb-4">
+                <div class="stat-icon expense text-danger bg-opacity-10 bg-danger">
+                    <i class="bi bi-dash-circle"></i>
+                </div>
+                <div>
+                    <h3 class="mb-0">Record Expense</h3>
+                    <p class="text-muted-custom mb-0">Fill in the details to track your spending</p>
+                </div>
+            </div>
+
+            <form method="POST" novalidate>
+                {{ form.hidden_tag() }}
+
+                <div class="row">
+                    <!-- Title -->
+                    <div class="col-md-12 mb-3">
+                        <label for="{{ form.title.id }}" class="form-label">{{ form.title.label }}</label>
+                        {{ form.title(class="form-control" + (" is-invalid" if form.title.errors else ""), placeholder="e.g. Weekly Groceries") }}
+                        {% if form.title.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.title.errors %}
+                                    <span>{{ error }}</span>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Amount -->
+                    <div class="col-md-6 mb-3">
+                        <label for="{{ form.amount.id }}" class="form-label">{{ form.amount.label }}</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light text-secondary border-color"><i class="bi bi-currency-dollar"></i></span>
+                            {{ form.amount(class="form-control" + (" is-invalid" if form.amount.errors else ""), placeholder="0.00", type="number", step="0.01") }}
+                            {% if form.amount.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.amount.errors %}
+                                        <span>{{ error }}</span>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Date -->
+                    <div class="col-md-6 mb-3">
+                        <label for="{{ form.date.id }}" class="form-label">{{ form.date.label }}</label>
+                        {{ form.date(class="form-control" + (" is-invalid" if form.date.errors else ""), type="date") }}
+                        {% if form.date.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.date.errors %}
+                                    <span>{{ error }}</span>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Category -->
+                    <div class="col-md-6 mb-3">
+                        <label for="{{ form.category.id }}" class="form-label">{{ form.category.label }}</label>
+                        {{ form.category(class="form-select" + (" is-invalid" if form.category.errors else "")) }}
+                        {% if form.category.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.category.errors %}
+                                    <span>{{ error }}</span>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Payment Method -->
+                    <div class="col-md-6 mb-3">
+                        <label for="{{ form.payment_method.id }}" class="form-label">{{ form.payment_method.label }}</label>
+                        {{ form.payment_method(class="form-select" + (" is-invalid" if form.payment_method.errors else "")) }}
+                        {% if form.payment_method.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.payment_method.errors %}
+                                    <span>{{ error }}</span>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Notes -->
+                    <div class="col-md-12 mb-4">
+                        <label for="{{ form.notes.id }}" class="form-label">{{ form.notes.label }}</label>
+                        {{ form.notes(class="form-control" + (" is-invalid" if form.notes.errors else ""), rows="3", placeholder="Optional details (store, specific items, etc.)") }}
+                        {% if form.notes.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.notes.errors %}
+                                    <span>{{ error }}</span>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <a href="{{ url_for('expenses') }}" class="btn btn-light px-4">Cancel</a>
+                    {{ form.submit(class="btn btn-primary px-4") }}
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
