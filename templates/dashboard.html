@@ -1,0 +1,349 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Smart Expense Tracker{% endblock %}
+{% block page_title %}Overview Dashboard{% endblock %}
+
+{% block content %}
+<!-- Statistics Cards Row -->
+<div class="row g-3 mb-4">
+    <!-- Balance Card -->
+    <div class="col-md-4 col-sm-6">
+        <div class="custom-card p-3 h-100 d-flex align-items-center justify-content-between">
+            <div>
+                <span class="text-muted-custom fs-7 fw-medium d-block mb-1">Current Balance</span>
+                <h3 class="mb-0 fw-bold {% if stats.balance >= 0 %}text-primary-dark-mode{% else %}text-danger{% endif %}">
+                    ${{ "%.2f"|format(stats.balance) }}
+                </h3>
+            </div>
+            <div class="stat-icon balance">
+                <i class="bi bi-bank"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Total Income Card -->
+    <div class="col-md-4 col-sm-6">
+        <div class="custom-card p-3 h-100 d-flex align-items-center justify-content-between">
+            <div>
+                <span class="text-muted-custom fs-7 fw-medium d-block mb-1">Total Income</span>
+                <h3 class="mb-0 fw-bold text-success">${{ "%.2f"|format(stats.total_income) }}</h3>
+            </div>
+            <div class="stat-icon income">
+                <i class="bi bi-wallet2"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Total Expenses Card -->
+    <div class="col-md-4 col-sm-6">
+        <div class="custom-card p-3 h-100 d-flex align-items-center justify-content-between">
+            <div>
+                <span class="text-muted-custom fs-7 fw-medium d-block mb-1">Total Expenses</span>
+                <h3 class="mb-0 fw-bold text-danger">${{ "%.2f"|format(stats.total_expenses) }}</h3>
+            </div>
+            <div class="stat-icon expense">
+                <i class="bi bi-cart-check"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Transactions Count -->
+    <div class="col-md-3 col-sm-6 col-6">
+        <div class="custom-card p-3 h-100 text-center">
+            <span class="text-muted-custom fs-7 fw-medium d-block mb-1">Transactions</span>
+            <h4 class="mb-0 fw-bold">{{ stats.tx_count }}</h4>
+        </div>
+    </div>
+
+    <!-- Highest Expense -->
+    <div class="col-md-3 col-sm-6 col-6">
+        <div class="custom-card p-3 h-100 text-center">
+            <span class="text-muted-custom fs-7 fw-medium d-block mb-1">Highest Expense</span>
+            <h4 class="mb-0 fw-bold text-danger">${{ "%.2f"|format(stats.max_expense) }}</h4>
+        </div>
+    </div>
+
+    <!-- Lowest Expense -->
+    <div class="col-md-3 col-sm-6 col-6">
+        <div class="custom-card p-3 h-100 text-center">
+            <span class="text-muted-custom fs-7 fw-medium d-block mb-1">Lowest Expense</span>
+            <h4 class="mb-0 fw-bold text-secondary">${{ "%.2f"|format(stats.min_expense) }}</h4>
+        </div>
+    </div>
+
+    <!-- Monthly Limit / Info -->
+    <div class="col-md-3 col-sm-6 col-6">
+        <div class="custom-card p-3 h-100 text-center">
+            <span class="text-muted-custom fs-7 fw-medium d-block mb-1">Avg Expense / Trans</span>
+            <h4 class="mb-0 fw-bold text-info">${{ "%.2f"|format(stats.avg_expense) }}</h4>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Section -->
+<div class="row g-4 mb-4">
+    <!-- Pie Chart (Expense Categories) -->
+    <div class="col-lg-4">
+        <div class="custom-card p-4 h-100">
+            <h5 class="mb-4 fw-semibold text-center">Expenses by Category</h5>
+            <div style="position: relative; height:280px; width:100%;">
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Line Chart (Income vs Expense Trends) -->
+    <div class="col-lg-8">
+        <div class="custom-card p-4 h-100">
+            <h5 class="mb-4 fw-semibold">Income vs Expense Trend</h5>
+            <div style="position: relative; height:280px; width:100%;">
+                <canvas id="trendChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bar Chart (Monthly Breakdowns) -->
+    <div class="col-12">
+        <div class="custom-card p-4">
+            <h5 class="mb-4 fw-semibold">Monthly Expense Distribution</h5>
+            <div style="position: relative; height:320px; width:100%;">
+                <canvas id="monthlyChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Transactions Panel -->
+<div class="custom-card p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0 fw-semibold">Recent Transactions</h5>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('expenses') }}" class="btn btn-sm btn-outline-danger">View Expenses</a>
+            <a href="{{ url_for('income') }}" class="btn btn-sm btn-outline-success">View Income</a>
+        </div>
+    </div>
+    <div class="table-responsive">
+        {% if recent_transactions %}
+            <table class="table custom-table mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Type</th>
+                        <th>Amount</th>
+                        <th>Category</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tx in recent_transactions %}
+                        <tr>
+                            <td class="fw-medium text-primary-dark-mode">{{ tx.title }}</td>
+                            <td>
+                                {% if tx.type == 'Expense' %}
+                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1"><i class="bi bi-arrow-down-left me-1"></i>Expense</span>
+                                {% else %}
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1"><i class="bi bi-arrow-up-right me-1"></i>Income</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if tx.type == 'Expense' %}
+                                    <span class="fw-bold text-danger">-${{ "%.2f"|format(tx.amount) }}</span>
+                                {% else %}
+                                    <span class="fw-bold text-success">+${{ "%.2f"|format(tx.amount) }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge badge-category {% if tx.type == 'Expense' %}badge-expense{% else %}badge-income{% endif %}">
+                                    {{ tx.category }}
+                                </span>
+                            </td>
+                            <td class="text-secondary">{{ tx.date.strftime('%b %d, %Y') }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="text-center py-4">
+                <i class="bi bi-wallet2 text-secondary fs-2 mb-2 d-block"></i>
+                <p class="text-muted-custom">No transactions recorded yet. Add an income or expense to get started!</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Theme Colors configuration helper
+        function isDarkTheme() {
+            return document.documentElement.getAttribute('data-theme') === 'dark';
+        }
+
+        function getChartColors() {
+            const dark = isDarkTheme();
+            return {
+                text: dark ? '#94a3b8' : '#64748b',
+                grid: dark ? 'rgba(51, 65, 85, 0.5)' : 'rgba(226, 232, 240, 0.8)',
+                background: dark ? '#1e293b' : '#ffffff'
+            };
+        }
+
+        // Get colors
+        let colors = getChartColors();
+
+        // Data supplied by Flask backend
+        const categoryData = {{ chart_data.categories | tojson }};
+        const monthlyData = {{ chart_data.monthly | tojson }};
+        const trendData = {{ chart_data.trends | tojson }};
+
+        // 1. Pie/Doughnut Chart: Expense by Category
+        const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+        const categoryChart = new Chart(categoryCtx, {
+            type: 'doughnut',
+            data: {
+                labels: categoryData.labels,
+                datasets: [{
+                    data: categoryData.values,
+                    backgroundColor: [
+                        '#4f46e5', // Indio
+                        '#10b981', // Emerald
+                        '#f59e0b', // Amber
+                        '#ef4444', // Red
+                        '#06b6d4', // Cyan
+                        '#8b5cf6', // Violet
+                        '#ec4899', // Pink
+                        '#64748b'  // Slate
+                    ],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            color: colors.text,
+                            font: { family: 'Inter', size: 11 }
+                        }
+                    }
+                },
+                cutout: '65%'
+            }
+        });
+
+        // 2. Trend Line Chart: Income vs Expense Trend (monthly or daily progression)
+        const trendCtx = document.getElementById('trendChart').getContext('2d');
+        const trendChart = new Chart(trendCtx, {
+            type: 'line',
+            data: {
+                labels: trendData.labels,
+                datasets: [
+                    {
+                        label: 'Income',
+                        data: trendData.income_values,
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        fill: true,
+                        tension: 0.35,
+                        borderWidth: 3
+                    },
+                    {
+                        label: 'Expense',
+                        data: trendData.expense_values,
+                        borderColor: '#ef4444',
+                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                        fill: true,
+                        tension: 0.35,
+                        borderWidth: 3
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: colors.text,
+                            font: { family: 'Inter', weight: '500' }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: colors.text, font: { family: 'Inter' } }
+                    },
+                    y: {
+                        grid: { color: colors.grid },
+                        ticks: { color: colors.text, font: { family: 'Inter' } }
+                    }
+                }
+            }
+        });
+
+        // 3. Bar Chart: Monthly Expense Breakdowns
+        const monthlyCtx = document.getElementById('monthlyChart').getContext('2d');
+        const monthlyChart = new Chart(monthlyCtx, {
+            type: 'bar',
+            data: {
+                labels: monthlyData.labels,
+                datasets: [{
+                    label: 'Expenses',
+                    data: monthlyData.values,
+                    backgroundColor: 'rgba(79, 70, 229, 0.85)',
+                    borderRadius: 6,
+                    hoverBackgroundColor: '#4f46e5'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: colors.text, font: { family: 'Inter' } }
+                    },
+                    y: {
+                        grid: { color: colors.grid },
+                        ticks: { color: colors.text, font: { family: 'Inter' } }
+                    }
+                }
+            }
+        });
+
+        // Handle dynamically shifting grid and text colors when theme changes
+        const themeToggle = document.getElementById('theme-toggle');
+        if (themeToggle) {
+            themeToggle.addEventListener('click', function() {
+                setTimeout(() => {
+                    const newColors = getChartColors();
+                    
+                    // Update category chart
+                    categoryChart.options.plugins.legend.labels.color = newColors.text;
+                    categoryChart.update();
+
+                    // Update trend chart
+                    trendChart.options.plugins.legend.labels.color = newColors.text;
+                    trendChart.options.scales.x.ticks.color = newColors.text;
+                    trendChart.options.scales.y.ticks.color = newColors.text;
+                    trendChart.options.scales.y.grid.color = newColors.grid;
+                    trendChart.update();
+
+                    // Update monthly chart
+                    monthlyChart.options.scales.x.ticks.color = newColors.text;
+                    monthlyChart.options.scales.y.ticks.color = newColors.text;
+                    monthlyChart.options.scales.y.grid.color = newColors.grid;
+                    monthlyChart.update();
+                }, 100);
+            });
+        }
+    });
+</script>
+{% endblock %}
