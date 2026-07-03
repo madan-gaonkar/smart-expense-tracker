@@ -1,0 +1,104 @@
+{% extends "layout.html" %}
+
+{% block layout_content %}
+<!-- Sidebar Navigation -->
+<div class="sidebar" id="sidebar">
+    <a href="{{ url_for('dashboard') }}" class="sidebar-brand">
+        <i class="bi bi-wallet2"></i>
+        <span>Smart Tracker</span>
+    </a>
+    <ul class="sidebar-menu">
+        <li class="sidebar-item {% if request.endpoint == 'dashboard' %}active{% endif %}">
+            <a href="{{ url_for('dashboard') }}">
+                <i class="bi bi-speedometer2"></i>
+                <span>Dashboard</span>
+            </a>
+        </li>
+        <li class="sidebar-item {% if request.endpoint == 'expenses' %}active{% endif %}">
+            <a href="{{ url_for('expenses') }}">
+                <i class="bi bi-card-list"></i>
+                <span>Expenses</span>
+            </a>
+        </li>
+        <li class="sidebar-item {% if request.endpoint == 'income' %}active{% endif %}">
+            <a href="{{ url_for('income') }}">
+                <i class="bi bi-cash-stack"></i>
+                <span>Income</span>
+            </a>
+        </li>
+        <li class="sidebar-item {% if request.endpoint == 'add_expense' %}active{% endif %}">
+            <a href="{{ url_for('add_expense') }}">
+                <i class="bi bi-dash-circle"></i>
+                <span>Add Expense</span>
+            </a>
+        </li>
+        <li class="sidebar-item {% if request.endpoint == 'add_income' %}active{% endif %}">
+            <a href="{{ url_for('add_income') }}">
+                <i class="bi bi-plus-circle"></i>
+                <span>Add Income</span>
+            </a>
+        </li>
+        <li class="sidebar-item {% if request.endpoint == 'reports' %}active{% endif %}">
+            <a href="{{ url_for('reports') }}">
+                <i class="bi bi-bar-chart-line"></i>
+                <span>Reports</span>
+            </a>
+        </li>
+    </ul>
+    
+    <!-- Footer / Creator text inside sidebar -->
+    <div class="pt-3 border-top mt-auto text-center">
+        <small class="text-muted-custom">Smart Expense Tracker v1.0</small>
+    </div>
+</div>
+
+<!-- Main Content Area -->
+<div class="main-wrapper">
+    <!-- Top Header / Navbar -->
+    <header class="top-navbar">
+        <div class="d-flex align-items-center gap-3">
+            <button class="menu-toggle" id="sidebar-toggle" aria-label="Toggle Sidebar">
+                <i class="bi bi-list"></i>
+            </button>
+            <h4 class="mb-0 fw-semibold">{% block page_title %}Dashboard{% endblock %}</h4>
+        </div>
+        <div class="d-flex align-items-center gap-3">
+            <!-- Theme Toggle -->
+            <button class="theme-toggle-btn" id="theme-toggle" title="Toggle Dark/Light Mode" aria-label="Toggle Theme">
+                <i class="bi bi-moon-stars-fill"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="content-body animate-fade-in">
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="row">
+                    <div class="col-12">
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show custom-card border-0 mb-4 py-3 shadow-sm" role="alert">
+                                <div class="d-flex align-items-center gap-2">
+                                    {% if category == 'success' %}
+                                        <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                                    {% elif category == 'error' or category == 'danger' %}
+                                        <i class="bi bi-exclamation-triangle-fill text-danger fs-5"></i>
+                                    {% else %}
+                                        <i class="bi bi-info-circle-fill text-primary fs-5"></i>
+                                    {% endif %}
+                                    <div class="text-dark-theme-override">{{ message }}</div>
+                                </div>
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <!-- Actual page content blocks -->
+        {% block content %}{% endblock %}
+    </main>
+</div>
+{% endblock %}
